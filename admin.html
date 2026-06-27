@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIAT Word Cloud – Admin</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#f5f5f5; font-family:'Montserrat',sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:30px 20px; gap:20px; }
+
+  .header { text-align:center; }
+  .header img { width:60px; height:60px; object-fit:contain; margin-bottom:8px; display:block; margin-left:auto; margin-right:auto; }
+  h1 { font-size:20px; font-weight:900; color:#1a1a1a; }
+  .subtitle { font-size:12px; color:#888; margin-top:3px; }
+
+  .card { background:#fff; border-radius:16px; padding:24px; width:100%; max-width:500px; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+  .card h2 { font-size:15px; font-weight:700; color:#333; margin-bottom:14px; }
+
+  /* SPEAKER */
+  .speaker-preview-wrap { display:flex; align-items:center; gap:16px; margin-bottom:14px; }
+  .speaker-preview { width:90px; height:90px; border-radius:50%; border:4px solid #8B1A1A; object-fit:cover; object-position:center top; background:#f0f0f0; flex-shrink:0; }
+  .speaker-status { font-size:12px; color:#666; line-height:1.6; }
+  .speaker-status strong { color:#8B1A1A; display:block; }
+
+  .upload-area { border:2px dashed #ddd; border-radius:12px; padding:20px; text-align:center; cursor:pointer; transition:all 0.2s; background:#fafafa; }
+  .upload-area:hover { border-color:#8B1A1A; background:#fff8f8; }
+  .upload-area input { display:none; }
+  .upload-icon { font-size:28px; margin-bottom:6px; }
+  .upload-text { font-size:13px; font-weight:700; color:#555; }
+  .upload-subtext { font-size:11px; color:#aaa; margin-top:3px; }
+
+  .preview-section { display:none; flex-direction:column; align-items:center; gap:10px; margin-top:12px; }
+  .preview-section img { width:100px; height:100px; border-radius:50%; border:4px solid #8B1A1A; object-fit:cover; object-position:center top; }
+  .preview-name { font-size:12px; color:#666; }
+
+  .progress-wrap { display:none; width:100%; background:#eee; border-radius:10px; overflow:hidden; height:8px; margin-top:8px; }
+  .progress-bar { height:100%; background:#8B1A1A; width:0%; transition:width 0.2s; border-radius:10px; }
+
+  .btn { width:100%; padding:13px; border:none; border-radius:10px; font-size:14px; font-weight:700; font-family:'Montserrat',sans-serif; cursor:pointer; transition:all 0.2s; margin-top:10px; }
+  .btn-primary { background:#8B1A1A; color:#fff; }
+  .btn-primary:hover { background:#6d1414; }
+  .btn-primary:disabled { background:#ccc; cursor:not-allowed; }
+  .btn-danger { background:#c0392b; color:#fff; }
+  .btn-danger:hover { background:#a93226; }
+  .btn-outline { background:transparent; border:2px solid #8B1A1A; color:#8B1A1A; }
+  .btn-outline:hover { background:#8B1A1A; color:#fff; }
+
+  .status-msg { font-size:13px; font-weight:600; color:#27ae60; margin-top:8px; min-height:18px; }
+  .status-msg.error { color:#c0392b; }
+
+  .stats-row { display:flex; gap:16px; margin-bottom:14px; }
+  .stat-box { flex:1; background:#fafafa; border-radius:10px; padding:12px; text-align:center; }
+  .stat-num { font-size:28px; font-weight:900; color:#8B1A1A; }
+  .stat-label { font-size:11px; color:#888; margin-top:2px; }
+
+  .words-list { max-height:260px; overflow-y:auto; border:1px solid #eee; border-radius:8px; padding:10px; }
+  .word-row { display:flex; align-items:center; justify-content:space-between; padding:7px 10px; border-radius:6px; margin-bottom:3px; background:#fafafa; }
+  .word-row:hover { background:#fff0f0; }
+  .word-name { font-weight:700; color:#8B1A1A; font-size:14px; }
+  .word-count { font-size:12px; color:#888; background:#eee; padding:2px 8px; border-radius:10px; }
+  .word-delete { background:none; border:none; color:#ccc; cursor:pointer; font-size:15px; }
+  .word-delete:hover { color:#c0392b; }
+
+  .confirm-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:100; }
+  .confirm-overlay.show { display:flex; }
+  .confirm-box { background:#fff; border-radius:16px; padding:28px; max-width:320px; width:90%; text-align:center; }
+  .confirm-box h3 { font-size:17px; font-weight:900; margin-bottom:8px; }
+  .confirm-box p { font-size:13px; color:#666; margin-bottom:20px; }
+  .confirm-btns { display:flex; gap:10px; }
+  .confirm-btns button { flex:1; padding:11px; border:none; border-radius:10px; font-weight:700; font-family:'Montserrat',sans-serif; cursor:pointer; font-size:13px; }
+  .btn-cancel-c { background:#eee; color:#333; }
+  .btn-confirm-d { background:#c0392b; color:#fff; }
+
+  .badge-free { display:inline-block; background:#27ae60; color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; margin-left:8px; vertical-align:middle; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <img src="data:image/png;base64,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" alt="NIAT" />
+  <h1>Word Cloud Admin</h1>
+  <p class="subtitle">Manage live word cloud sessions</p>
+</div>
+
+<!-- SPEAKER PHOTO -->
+<div class="card">
+  <h2>📸 Speaker Photo <span class="badge-free">FREE</span></h2>
+
+  <div class="speaker-preview-wrap">
+    <img id="currentSpeakerImg" class="speaker-preview" src="" alt="Speaker" />
+    <div class="speaker-status" id="speakerStatus">Loading current photo...</div>
+  </div>
+
+  <div class="upload-area" id="uploadArea" onclick="document.getElementById('photoInput').click()">
+    <input type="file" id="photoInput" accept="image/*" onchange="onPhotoSelected(event)" />
+    <div class="upload-icon">📁</div>
+    <div class="upload-text">Click to choose new speaker photo</div>
+    <div class="upload-subtext">Saved to Firebase Realtime DB — free, no upgrade needed!</div>
+  </div>
+
+  <div class="preview-section" id="previewSection">
+    <img id="previewImg" src="" alt="Preview" />
+    <div class="preview-name" id="previewName"></div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <button class="btn btn-primary" id="uploadBtn" onclick="uploadPhoto()" style="display:none">✅ Set as Speaker Photo</button>
+  <button class="btn btn-outline" id="cancelBtn" onclick="cancelUpload()" style="display:none">Cancel</button>
+  <div class="status-msg" id="uploadStatus"></div>
+</div>
+
+<!-- STATS + WORDS -->
+<div class="card">
+  <h2>📊 Live Stats</h2>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-num" id="totalUnique">0</div><div class="stat-label">Unique Words</div></div>
+    <div class="stat-box"><div class="stat-num" id="totalSubmissions">0</div><div class="stat-label">Total Submissions</div></div>
+  </div>
+  <button class="btn btn-danger" onclick="confirmClear()">🗑️ Clear All Words (Reset Session)</button>
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<div class="card">
+  <h2>📝 All Submitted Words</h2>
+  <div class="words-list" id="wordsList">
+    <div style="text-align:center;color:#aaa;padding:20px;font-size:13px;">Loading words...</div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3>⚠️ Clear All Words?</h3>
+    <p>This permanently deletes all words from the current session.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel-c" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-confirm-d" onclick="clearAll()">Yes, Clear All</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCMdU0WHCW7A9F7rTmLwSXiiZxYvZh110k",
+  authDomain: "niat-word-cloud-4ba02.firebaseapp.com",
+  databaseURL: "https://niat-word-cloud-4ba02-default-rtdb.firebaseio.com",
+  projectId: "niat-word-cloud-4ba02",
+  storageBucket: "niat-word-cloud-4ba02.firebasestorage.app",
+  messagingSenderId: "981705701361",
+  appId: "1:981705701361:web:4a9db545d5adb48cab7650"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// Load current speaker photo from Realtime DB
+function loadCurrentPhoto() {
+  db.ref('speakerPhoto').once('value', snap => {
+    const data = snap.val();
+    const img = document.getElementById('currentSpeakerImg');
+    const status = document.getElementById('speakerStatus');
+    if (data) {
+      img.src = data;
+      status.innerHTML = '<strong>✅ Speaker photo is live on display screen</strong>Change it anytime by uploading a new one below.';
+    } else {
+      status.textContent = 'No speaker photo set yet. Upload one below.';
+    }
+  });
+}
+loadCurrentPhoto();
+
+// Photo selection
+let selectedFile = null;
+function onPhotoSelected(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  selectedFile = file;
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('previewImg').src = ev.target.result;
+    document.getElementById('previewName').textContent = file.name + ' (' + (file.size/1024).toFixed(0) + ' KB)';
+    document.getElementById('previewSection').style.display = 'flex';
+    document.getElementById('uploadBtn').style.display = 'block';
+    document.getElementById('cancelBtn').style.display = 'block';
+    document.getElementById('uploadStatus').textContent = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function cancelUpload() {
+  selectedFile = null;
+  document.getElementById('previewSection').style.display = 'none';
+  document.getElementById('uploadBtn').style.display = 'none';
+  document.getElementById('cancelBtn').style.display = 'none';
+  document.getElementById('photoInput').value = '';
+  document.getElementById('uploadStatus').textContent = '';
+}
+
+// Convert to base64 and save directly to Realtime Database
+function uploadPhoto() {
+  if (!selectedFile) return;
+
+  const btn = document.getElementById('uploadBtn');
+  const statusEl = document.getElementById('uploadStatus');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+
+  btn.disabled = true;
+  btn.textContent = 'Processing...';
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '30%';
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    progressBar.style.width = '60%';
+    const base64 = ev.target.result; // full data:image/...;base64,... string
+
+    // Resize image before saving to keep DB size small
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 400;
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > MAX) { h = h*(MAX/w); w = MAX; } }
+      else { if (h > MAX) { w = w*(MAX/h); h = MAX; } }
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const resized = canvas.toDataURL('image/jpeg', 0.85);
+      progressBar.style.width = '80%';
+
+      // Save to Realtime Database
+      db.ref('speakerPhoto').set(resized).then(() => {
+        progressBar.style.width = '100%';
+        statusEl.textContent = '✅ Speaker photo updated! Display screen will update automatically.';
+        statusEl.className = 'status-msg';
+        btn.disabled = false;
+        btn.textContent = '✅ Set as Speaker Photo';
+        setTimeout(() => { progressWrap.style.display = 'none'; progressBar.style.width = '0%'; }, 800);
+        cancelUpload();
+        loadCurrentPhoto();
+      }).catch(err => {
+        statusEl.textContent = '❌ Error: ' + err.message;
+        statusEl.className = 'status-msg error';
+        btn.disabled = false;
+        btn.textContent = '✅ Set as Speaker Photo';
+        progressWrap.style.display = 'none';
+      });
+    };
+    img.src = base64;
+  };
+  reader.readAsDataURL(selectedFile);
+}
+
+// Words
+db.ref('words').on('value', snapshot => {
+  const data = snapshot.val() || {};
+  const entries = Object.entries(data).sort((a,b) => (b[1].count||1)-(a[1].count||1));
+  let total = 0;
+  entries.forEach(([k,v]) => total += (v.count||1));
+  document.getElementById('totalUnique').textContent = entries.length;
+  document.getElementById('totalSubmissions').textContent = total;
+
+  const list = document.getElementById('wordsList');
+  if (!entries.length) {
+    list.innerHTML = '<div style="text-align:center;color:#aaa;padding:20px;font-size:13px;">No words yet.</div>';
+    return;
+  }
+  list.innerHTML = entries.map(([key,val]) => `
+    <div class="word-row">
+      <span class="word-name">${val.word}</span>
+      <span class="word-count">×${val.count||1}</span>
+      <button class="word-delete" onclick="deleteWord('${key}')" title="Delete">✕</button>
+    </div>
+  `).join('');
+});
+
+function deleteWord(key) { db.ref('words/'+key).remove(); }
+function confirmClear() { document.getElementById('confirmOverlay').classList.add('show'); }
+function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('show'); }
+function clearAll() {
+  closeConfirm();
+  db.ref('words').remove().then(() => {
+    const msg = document.getElementById('statusMsg');
+    msg.textContent = '✅ All words cleared!';
+    setTimeout(() => msg.textContent = '', 3000);
+  });
+}
+</script>
+</body>
+</html>

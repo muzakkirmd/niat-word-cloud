@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIAT Live Word Cloud – Display</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background:#fff; font-family:'Montserrat',sans-serif; height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+
+  .header { display:flex; align-items:center; justify-content:center; padding:8px 24px; background:#fff; border-bottom:2px solid #f0f0f0; position:relative; flex-shrink:0; }
+  .header-logo { position:absolute; left:24px; display:flex; align-items:center; gap:10px; }
+  .header-logo img { width:54px; height:54px; object-fit:contain; }
+  .niat-tagline { font-size:10px; color:#333; font-weight:700; max-width:150px; line-height:1.4; }
+  .header-title { text-align:center; }
+
+  .drop-vibe { font-size:34px; font-weight:900; color:#1a1a1a; letter-spacing:-1px; line-height:1; }
+  .drop-vibe span { color:#8B1A1A; }
+
+  .main { display:flex; flex:1; overflow:hidden; }
+
+  .left-panel { width:250px; flex-shrink:0; background:#fff; border-right:2px solid #f0f0f0; display:flex; flex-direction:column; padding:16px; gap:12px; }
+  .panel-greeting { text-align:center; }
+  .panel-greeting h2 { font-size:15px; font-weight:700; color:#1a1a1a; margin-bottom:5px; }
+  .panel-divider { width:36px; height:3px; background:#8B1A1A; margin:0 auto 7px; border-radius:2px; }
+  .panel-greeting p { font-size:12px; color:#555; line-height:1.5; }
+  .panel-greeting p strong { color:#8B1A1A; }
+
+  .word-input-wrap { display:flex; align-items:center; border:2px solid #ddd; border-radius:8px; overflow:hidden; background:#fafafa; }
+  .word-input-wrap input { flex:1; border:none; background:transparent; padding:10px 12px; font-size:14px; font-family:'Montserrat',sans-serif; outline:none; color:#1a1a1a; }
+  .word-input-wrap input::placeholder { color:#aaa; }
+  .word-input-wrap .pencil-icon { padding:0 12px; color:#8B1A1A; font-size:16px; }
+
+  .submit-btn { background:#8B1A1A; color:#fff; border:none; border-radius:8px; padding:11px; font-size:14px; font-weight:700; font-family:'Montserrat',sans-serif; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:background 0.2s; }
+  .submit-btn:hover { background:#6d1414; }
+
+  .live-notice { display:flex; align-items:center; gap:8px; font-size:11px; color:#666; }
+
+  .qr-section { text-align:center; margin-top:auto; }
+  .qr-label { font-size:10px; font-weight:700; color:#555; margin-bottom:7px; text-transform:uppercase; letter-spacing:1px; }
+  .qr-box { background:#fff; border:2px solid #eee; border-radius:8px; padding:7px; display:inline-block; }
+  #qrcode { width:110px; height:110px; }
+
+  .footer-links { display:flex; align-items:center; justify-content:center; gap:10px; padding-top:8px; border-top:1px solid #eee; }
+  .footer-links a { color:#8B1A1A; font-size:11px; font-weight:600; text-decoration:none; }
+  .social-icons { display:flex; gap:5px; }
+  .social-icons a { width:20px; height:20px; background:#8B1A1A; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:8px; text-decoration:none; font-weight:700; }
+
+  .cloud-area { flex:1; position:relative; overflow:hidden; background:#fff; }
+
+  .center-circle { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:210px; height:210px; border-radius:50%; border:5px solid #8B1A1A; overflow:hidden; box-shadow:0 0 0 8px rgba(139,26,26,0.10),0 8px 32px rgba(0,0,0,0.15); z-index:10; background:#f5f5f5; }
+  .center-circle img { width:100%; height:100%; object-fit:cover; object-position:center top; }
+
+  /* WORD TOKENS */
+  .word-token { position:absolute; font-family:'Montserrat',sans-serif; font-weight:900; pointer-events:none; white-space:nowrap; text-transform:uppercase; letter-spacing:0.5px; opacity:0; z-index:5; }
+
+  @keyframes popIn {
+    0%   { transform:scale(0.2) rotate(-8deg); opacity:0; }
+    60%  { transform:scale(1.15) rotate(2deg); opacity:1; }
+    80%  { transform:scale(0.95) rotate(-1deg); }
+    100% { transform:scale(1) rotate(0deg); opacity:1; }
+  }
+  @keyframes floatY {
+    0%,100% { transform:translateY(0px); }
+    50%     { transform:translateY(-6px); }
+  }
+  @keyframes newGlow {
+    0%   { text-shadow:0 0 24px rgba(139,26,26,0.95),0 0 48px rgba(139,26,26,0.6); }
+    100% { text-shadow:none; }
+  }
+  @keyframes sizeBump {
+    0%   { transform:scale(1); }
+    40%  { transform:scale(1.35); }
+    100% { transform:scale(1); }
+  }
+
+  .word-token.pop-in   { animation:popIn 0.7s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+  .word-token.new-glow { animation:popIn 0.7s cubic-bezier(0.34,1.56,0.64,1) forwards, newGlow 1.8s ease-out 0.6s forwards; }
+  .word-token.idle     { opacity:1; animation:floatY 3s ease-in-out infinite; }
+  .word-token.bump     { animation:sizeBump 0.5s ease-out; }
+
+  /* SIZE TIERS — all visible from first submission */
+  .tier-xs { font-size:16px; color:#8B1A1A; font-weight:700; }
+  .tier-sm { font-size:22px; color:#8B1A1A; font-weight:800; }
+  .tier-md { font-size:30px; color:#8B1A1A; font-weight:800; }
+  .tier-lg { font-size:40px; color:#8B1A1A; font-weight:900; }
+  .tier-xl { font-size:52px; color:#1a1a1a; font-weight:900; }
+
+  .bottom-bar { background:#f9f9f9; border-top:2px solid #eee; padding:7px 30px; display:flex; align-items:center; justify-content:center; gap:30px; flex-shrink:0; }
+  .stat-item { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#333; }
+  .stat-separator { width:1px; height:20px; background:#ddd; }
+
+  .toast { position:fixed; top:20px; right:20px; background:#8B1A1A; color:#fff; padding:10px 20px; border-radius:8px; font-weight:700; font-size:13px; opacity:0; transform:translateY(-10px); transition:all 0.3s; z-index:1000; }
+  .toast.error { background:#c0392b; }
+  .toast.show { opacity:1; transform:translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <img src="data:image/png;base64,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" alt="NIAT Logo" />
+    <div class="niat-tagline">NxtWave of Innovation in<br>Advanced Technologies</div>
+  </div>
+  <div class="header-title">
+    <div class="drop-vibe">HOW'S THE <span>JOSH ?</span></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="left-panel">
+    <div class="panel-greeting">
+      <h2>Thank you for being<br>part of NIAT!</h2>
+      <div class="panel-divider"></div>
+      <p>Share your thoughts in <strong>one word</strong> that describes today's session.</p>
+    </div>
+    <div class="word-input-wrap">
+      <input type="text" id="wordInput" placeholder="Type your word here..." maxlength="20" />
+      <span class="pencil-icon">✏️</span>
+    </div>
+    <button class="submit-btn" onclick="submitWord()">Submit Word &nbsp;→</button>
+    <div class="live-notice"><span>👥</span><span>Your word will appear live on screen!</span></div>
+    <div class="qr-section">
+      <div class="qr-label">Or Scan to Submit</div>
+      <div class="qr-box"><div id="qrcode"></div></div>
+    </div>
+    <div class="footer-links">
+      <a href="https://niatindia.com" target="_blank">🌐 niatindia.com</a>
+      <div class="social-icons">
+        <a href="#" title="LinkedIn">in</a>
+        <a href="#" title="Instagram">ig</a>
+        <a href="#" title="YouTube">yt</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="cloud-area" id="cloudArea">
+    <div class="center-circle">
+      <img id="speakerImg" src="" alt="Speaker" style="opacity:0;transition:opacity 0.5s;" />
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <div class="stat-item"><span>👥</span><span>Live Participants: <strong id="participantCount">0</strong></span></div>
+  <div class="stat-separator"></div>
+  <div class="stat-item"><span>💬</span><span>Words Submitted: <strong id="wordCount">0</strong></span></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCMdU0WHCW7A9F7rTmLwSXiiZxYvZh110k",
+  authDomain: "niat-word-cloud-4ba02.firebaseapp.com",
+  databaseURL: "https://niat-word-cloud-4ba02-default-rtdb.firebaseio.com",
+  projectId: "niat-word-cloud-4ba02",
+  storageBucket: "niat-word-cloud-4ba02.firebasestorage.app",
+  messagingSenderId: "981705701361",
+  appId: "1:981705701361:web:4a9db545d5adb48cab7650"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ── Live speaker photo from Realtime DB (base64) ──
+db.ref('speakerPhoto').on('value', snap => {
+  const data = snap.val();
+  const img = document.getElementById('speakerImg');
+  if (data) {
+    img.src = data;
+    img.style.opacity = '1';
+  }
+});
+
+const submitURL = window.location.href.replace('display.html','submit.html');
+new QRCode(document.getElementById('qrcode'), {
+  text: submitURL, width:110, height:110,
+  colorDark:'#8B1A1A', colorLight:'#ffffff',
+  correctLevel: QRCode.CorrectLevel.M
+});
+
+const cloudArea = document.getElementById('cloudArea');
+const placedWords = [];
+const SAFE_R = 140;
+
+function getCenter() {
+  const r = cloudArea.getBoundingClientRect();
+  return { cx: r.width/2, cy: r.height/2, w: r.width, h: r.height };
+}
+
+function getTier(count) {
+  if (count >= 10) return 'tier-xl';
+  if (count >= 6)  return 'tier-lg';
+  if (count >= 3)  return 'tier-md';
+  if (count >= 2)  return 'tier-sm';
+  return 'tier-xs';
+}
+
+function getTierSize(tier) {
+  return {'tier-xs':14,'tier-sm':19,'tier-md':26,'tier-lg':36,'tier-xl':48}[tier] || 14;
+}
+
+function overlaps(x,y,w,h) {
+  const m = 10;
+  for (const p of placedWords) {
+    if (x < p.x+p.w+m && x+w+m > p.x && y < p.y+p.h+m && y+h+m > p.y) return true;
+  }
+  return false;
+}
+
+function tooClose(x,y,w,h) {
+  const {cx,cy} = getCenter();
+  const closestX = Math.max(x, Math.min(cx, x+w));
+  const closestY = Math.max(y, Math.min(cy, y+h));
+  const dx = closestX-cx, dy = closestY-cy;
+  return Math.sqrt(dx*dx+dy*dy) < SAFE_R+20;
+}
+
+function findPos(w,h) {
+  const {cx,cy,w:aW,h:aH} = getCenter();
+  // Spiral outward from center to guarantee even spread all around
+  const steps = 400;
+  for (let i=0; i<steps; i++) {
+    // Evenly space angles so words don't cluster on one side
+    const angle = (i / steps) * Math.PI * 2 * 8 + (Math.random() * 0.3);
+    const minR = SAFE_R + 30;
+    const maxR = Math.min(aW * 0.48, aH * 0.48);
+    const r = minR + ((i / steps) * (maxR - minR)) + (Math.random() * 40);
+    const x = cx + Math.cos(angle)*r - w/2;
+    const y = cy + Math.sin(angle)*r - h/2;
+    if (x<16||y<16||x+w>aW-16||y+h>aH-16) continue;
+    if (tooClose(x,y,w,h)) continue;
+    if (!overlaps(x,y,w,h)) return {x,y};
+  }
+  return null;
+}
+
+function placeOrUpdate(word, count, isNew) {
+  const existing = placedWords.find(p => p.word === word);
+  const tier = getTier(count);
+  const fs = getTierSize(tier);
+
+  if (existing) {
+    existing.el.className = 'word-token idle ' + tier;
+    existing.el.style.fontSize = fs+'px';
+    existing.count = count;
+    if (isNew) {
+      existing.el.classList.remove('bump');
+      void existing.el.offsetWidth;
+      existing.el.classList.add('bump');
+      setTimeout(() => existing.el.classList.remove('bump'), 600);
+    }
+    return;
+  }
+
+  const approxW = word.length * fs * 0.62;
+  const approxH = fs * 1.5;
+  const pos = findPos(approxW, approxH);
+  if (!pos) return;
+
+  const el = document.createElement('div');
+  el.className = 'word-token ' + (isNew ? 'new-glow' : 'pop-in') + ' ' + tier;
+  el.style.left = pos.x+'px';
+  el.style.top  = pos.y+'px';
+  el.style.fontSize = fs+'px';
+  el.textContent = word.toUpperCase();
+  cloudArea.appendChild(el);
+
+  setTimeout(() => {
+    el.className = 'word-token idle ' + tier;
+    el.style.fontSize = fs+'px';
+    el.style.animationDelay = (Math.random()*2)+'s';
+  }, 750);
+
+  placedWords.push({ x:pos.x, y:pos.y, w:approxW, h:approxH, word, count, el });
+}
+
+let firstLoad = true;
+db.ref('words').on('value', snapshot => {
+  const data = snapshot.val() || {};
+  let total = 0;
+  Object.entries(data).forEach(([k,v]) => {
+    total += (v.count||1);
+    placeOrUpdate(v.word, v.count||1, !firstLoad);
+  });
+  firstLoad = false;
+  document.getElementById('wordCount').textContent = total;
+  document.getElementById('participantCount').textContent = Object.keys(data).length;
+});
+
+const wordInput = document.getElementById('wordInput');
+wordInput.addEventListener('keydown', e => { if(e.key==='Enter') submitWord(); });
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('error');
+  if (msg.startsWith('❌')) t.classList.add('error');
+  t.classList.add('show');
+  setTimeout(() => { t.classList.remove('show'); t.classList.remove('error'); }, 2500);
+}
+
+function submitWord() {
+  const typed = wordInput.value.trim();
+  if (!typed) return;
+
+  // Reject if more than one word (contains space)
+  if (typed.includes(' ')) {
+    showToast('❌ Please enter only ONE word!');
+    wordInput.select();
+    return;
+  }
+
+  const raw = typed.toUpperCase().replace(/[^A-Z]/g,'');
+  if (!raw || raw.length < 2) {
+    showToast('❌ Please enter a valid word!');
+    return;
+  }
+
+  wordInput.value = '';
+  db.ref('words/'+raw).transaction(cur => {
+    if (cur) return {...cur, count:(cur.count||1)+1, word:raw};
+    return {word:raw, count:1};
+  });
+  showToast('✅ "'+raw+'" submitted!');
+}
+</script>
+</body>
+</html>

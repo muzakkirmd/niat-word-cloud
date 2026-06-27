@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NIAT – Drop Your Vibe!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: linear-gradient(160deg, #fff 0%, #fdf0f0 100%);
+    font-family: 'Montserrat', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(139,26,26,0.10);
+    padding: 32px 24px;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+  }
+
+  .niat-header {
+    text-align: center;
+    padding-bottom: 14px;
+    border-bottom: 1.5px solid #eee;
+    margin-bottom: 18px;
+  }
+  .niat-logo {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 900;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+  h1 span { color: #8B1A1A; }
+
+  .subtitle {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+  .subtitle strong { color: #8B1A1A; }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    border: 2.5px solid #ddd;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    background: #fafafa;
+    transition: border-color 0.2s;
+  }
+  .input-wrap:focus-within { border-color: #8B1A1A; }
+
+  .input-wrap input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 14px 16px;
+    font-size: 18px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    outline: none;
+    color: #1a1a1a;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .input-wrap input::placeholder {
+    color: #bbb;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .submit-btn {
+    width: 100%;
+    background: #8B1A1A;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'Montserrat', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 1px;
+  }
+  .submit-btn:hover { background: #6d1414; }
+  .submit-btn:active { transform: scale(0.98); }
+  .submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .success-box {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 20px;
+    background: #fff8f8;
+    border: 2px solid #8B1A1A;
+    border-radius: 12px;
+    margin-top: 14px;
+  }
+  .success-box.show { display: flex; }
+  .success-emoji { font-size: 36px; }
+  .success-text { font-size: 14px; color: #333; font-weight: 600; }
+  .submitted-word {
+    font-size: 28px;
+    font-weight: 900;
+    color: #8B1A1A;
+    letter-spacing: 2px;
+  }
+
+  .submit-another {
+    background: transparent;
+    border: 2px solid #8B1A1A;
+    color: #8B1A1A;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Montserrat', sans-serif;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: all 0.2s;
+  }
+  .submit-another:hover { background: #8B1A1A; color: #fff; }
+
+  .error-msg {
+    font-size: 12px;
+    color: #c0392b;
+    font-weight: 600;
+    margin-top: 6px;
+    min-height: 16px;
+  }
+
+  .footer {
+    margin-top: 24px;
+    font-size: 11px;
+    color: #aaa;
+  }
+  .footer a { color: #8B1A1A; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="niat-header">
+    <img class="niat-logo" src="data:image/png;base64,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" alt="NIAT Logo" />
+  </div>
+  <h2 style="font-size:17px;font-weight:700;color:#1a1a1a;margin-bottom:6px;">Thank you for being<br>part of NIAT!</h2>
+  <div style="width:36px;height:3px;background:#8B1A1A;border-radius:2px;margin:0 auto 14px;"></div>
+  <h1>DROP YOUR <span>VIBE!</span></h1>
+  <p class="subtitle">Share your thoughts in <strong>one word</strong> that describes today's session.</p>
+
+  <div id="formSection">
+    <div class="input-wrap">
+      <input type="text" id="wordInput" placeholder="Type your word..." maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" />
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="submit-btn" id="submitBtn" onclick="submitWord()">Submit Word →</button>
+  </div>
+
+  <div class="success-box" id="successBox">
+    <div class="success-emoji">🎉</div>
+    <div class="success-text">Your word is now LIVE on screen!</div>
+    <div class="submitted-word" id="submittedWordDisplay"></div>
+    <button class="submit-another" onclick="submitAnother()">Submit another word</button>
+  </div>
+</div>
+
+<div class="footer">
+  Powered by <a href="https://niatindia.com" target="_blank">niatindia.com</a>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCMdU0WHCW7A9F7rTmLwSXiiZxYvZh110k",
+  authDomain: "niat-word-cloud-4ba02.firebaseapp.com",
+  databaseURL: "https://niat-word-cloud-4ba02-default-rtdb.firebaseio.com",
+  projectId: "niat-word-cloud-4ba02",
+  storageBucket: "niat-word-cloud-4ba02.firebasestorage.app",
+  messagingSenderId: "981705701361",
+  appId: "1:981705701361:web:4a9db545d5adb48cab7650"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const wordInput = document.getElementById('wordInput');
+wordInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitWord(); });
+wordInput.focus();
+
+function submitWord() {
+  const typed = wordInput.value.trim();
+  const errorMsg = document.getElementById('errorMsg');
+
+  if (!typed) { errorMsg.textContent = 'Please type a word first!'; return; }
+
+  // Reject if more than one word
+  if (typed.includes(' ')) {
+    errorMsg.textContent = '❌ Please enter only ONE word — no spaces!';
+    wordInput.select();
+    return;
+  }
+
+  const raw = typed.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!raw || raw.length < 2) { errorMsg.textContent = 'Word must be at least 2 letters.'; return; }
+  errorMsg.textContent = '';
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+
+  const ref = db.ref('words/' + raw);
+  ref.transaction(current => {
+    if (current) return { ...current, count: (current.count || 1) + 1, word: raw };
+    return { word: raw, count: 1 };
+  }).then(() => {
+    document.getElementById('submittedWordDisplay').textContent = raw;
+    document.getElementById('formSection').style.display = 'none';
+    document.getElementById('successBox').classList.add('show');
+    btn.disabled = false;
+    btn.textContent = 'Submit Word →';
+  }).catch(() => {
+    errorMsg.textContent = 'Something went wrong. Try again.';
+    btn.disabled = false;
+    btn.textContent = 'Submit Word →';
+  });
+}
+
+function submitAnother() {
+  document.getElementById('wordInput').value = '';
+  document.getElementById('formSection').style.display = 'block';
+  document.getElementById('successBox').classList.remove('show');
+  document.getElementById('wordInput').focus();
+}
+</script>
+</body>
+</html>
